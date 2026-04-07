@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bloch Sphere Visualizer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Courier New', monospace;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+        #canvas-container { flex: 1; position: relative; }
+        #sidebar {
+            width: 400px;
+            background: #161b22;
+            border-left: 1px solid #21262d;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+        }
+        h1 { font-size: 15px; color: #58a6ff; }
+        .sub { font-size: 11px; color: #8b949e; margin-top: 3px; }
+        hr { border: none; border-top: 1px solid #21262d; }
+        .sec-title {
+            font-size: 10px; text-transform: uppercase;
+            letter-spacing: 1px; color: #8b949e; margin-bottom: 10px;
+        }
+        .slider-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+        .slider-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+        .sym { font-size: 16px; }
+        .val { color: #79c0ff; font-size: 12px; }
+        input[type=range] {
+            width: 100%; height: 3px;
+            -webkit-appearance: none; appearance: none;
+            background: #30363d; border-radius: 2px;
+            outline: none; cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 13px; height: 13px;
+            background: #58a6ff; border-radius: 50%; cursor: pointer;
+        }
+        .hint { font-size: 10px; color: #6e7681; }
+        .legend { display: flex; flex-direction: column; gap: 8px; }
+        .leg-item { display: flex; align-items: center; gap: 9px; font-size: 12px; }
+        .state-box {
+            background: #0d1117; border: 1px solid #21262d; border-radius: 4px;
+            padding: 10px 12px; font-size: 12px; line-height: 1.9; color: #8b949e;
+        }
+        /* ── Matrix display ── */
+        .matrix-section { display: flex; flex-direction: column; gap: 10px; }
+        .matrix-block   { display: flex; flex-direction: column; gap: 4px; }
+        .meq-label      { font-size: 11px; color: #8b949e; }
+        .mat-outer      { display: flex; align-items: stretch; gap: 2px; }
+        .brk   { border: 1.5px solid #3d4b5c; width: 5px; }
+        .brk-l { border-right: none; }
+        .brk-r { border-left:  none; }
+        .mtx   {
+            border-collapse: separate; border-spacing: 8px 3px;
+            font-size: 10.5px; font-family: 'Courier New', monospace;
+        }
+        .mtx td { text-align: center; color: #c9d1d9; white-space: nowrap;
+                  vertical-align: middle; line-height: 1.4; }
+        .ph       { color: #79c0ff; }
+        .neg-cell { color: #ff8888; }
+        .mat-row  { display: flex; align-items: center; gap: 5px; }
+        .eq-sign  { font-size: 13px; color: #8b949e; flex-shrink: 0; }
+        .num-mtx  {
+            border-collapse: separate; border-spacing: 5px 3px;
+            font-size: 9.5px; font-family: 'Courier New', monospace;
+        }
+        .num-mtx td { text-align: right; color: #c9d1d9; white-space: nowrap;
+                      vertical-align: middle; line-height: 1.4; }
+        /* ── Unit toggle ── */
+        .unit-toggle { display: flex; align-items: center; gap: 7px; font-size: 10px; color: #8b949e; margin-top: 7px; }
+        .tog-wrap { position: relative; display: inline-block; width: 30px; height: 16px; flex-shrink: 0; }
+        .tog-wrap input { opacity: 0; width: 0; height: 0; position: absolute; }
+        .tog-track {
+            position: absolute; inset: 0;
+            background: #30363d; border-radius: 16px; cursor: pointer; transition: background .2s;
+        }
+        .tog-thumb {
+            position: absolute; height: 12px; width: 12px; left: 2px; top: 2px;
+            background: #8b949e; border-radius: 50%; transition: transform .2s, background .2s;
+            pointer-events: none;
+        }
+        .tog-wrap input:checked ~ .tog-track { background: #1f4a8a; }
+        .tog-wrap input:checked ~ .tog-thumb { transform: translateX(14px); background: #58a6ff; }
+    </style>
+</head>
+<body>
+<div id="canvas-container"></div>
+<div id="sidebar">
+    <div>
+        <h1>Bloch Sphere</h1>
+        <div class="sub">Drag to rotate &nbsp;·&nbsp; Scroll to zoom</div>
+        <div class="unit-toggle">
+            <span>deg</span>
+            <label class="tog-wrap">
+                <input type="checkbox" id="unit-tog">
+                <span class="tog-track"></span>
+                <span class="tog-thumb"></span>
+            </label>
+            <span>rad (×π)</span>
+        </div>
+    </div>
+    <hr>
+    <div>
+        <div class="sec-title">Parameters</div>
+        <div class="slider-group">
+            <div class="slider-row">
+                <span><span class="sym">θ</span> &nbsp;theta</span>
+                <span class="val" id="v-theta">45.0°</span>
+            </div>
+            <input type="range" id="sl-theta" min="0" max="1000" value="500">
+            <div class="hint">|α| = cos(θ/2) &nbsp;·&nbsp; |β| = sin(θ/2)</div>
+        </div>
+        <div class="slider-group">
+            <div class="slider-row">
+                <span><span class="sym">φ</span> &nbsp;phi</span>
+                <span class="val" id="v-phi">60.1°</span>
+            </div>
+            <input type="range" id="sl-phi" min="0" max="1000" value="167">
+            <div class="hint">Phase of β relative to α</div>
+        </div>
+    </div>
+    <hr>
+    <div>
+        <div class="sec-title">Rotation Matrices</div>
+        <div class="matrix-section">
+
+            <div class="matrix-block">
+                <div class="meq-label">R<sub>y</sub>(<span id="lbl-theta">45.0°</span>)</div>
+                <div class="mat-row">
+                    <div class="mat-outer">
+                        <div class="brk brk-l"></div>
+                        <table class="mtx">
+                            <tr>
+                                <td id="ry00">cos(22.5°)</td>
+                                <td id="ry01" class="neg-cell">−sin(22.5°)</td>
+                            </tr>
+                            <tr>
+                                <td id="ry10">sin(22.5°)</td>
+                                <td id="ry11">cos(22.5°)</td>
+                            </tr>
+                        </table>
+                        <div class="brk brk-r"></div>
+                    </div>
+                    <span class="eq-sign">=</span>
+                    <div class="mat-outer">
+                        <div class="brk brk-l"></div>
+                        <table class="num-mtx">
+                            <tr>
+                                <td id="n-ry00">0.924</td>
+                                <td id="n-ry01">-0.383</td>
+                            </tr>
+                            <tr>
+                                <td id="n-ry10">0.383</td>
+                                <td id="n-ry11">0.924</td>
+                            </tr>
+                        </table>
+                        <div class="brk brk-r"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="matrix-block">
+                <div class="meq-label">R<sub>z</sub>(<span id="lbl-phi">60.1°</span>)</div>
+                <div class="mat-row">
+                    <div class="mat-outer">
+                        <div class="brk brk-l"></div>
+                        <table class="mtx">
+                            <tr>
+                                <td id="rz00" class="ph">e<sup>−i·30.0°</sup></td>
+                                <td>0</td>
+                            </tr>
+                            <tr>
+                                <td>0</td>
+                                <td id="rz11" class="ph">e<sup>+i·30.0°</sup></td>
+                            </tr>
+                        </table>
+                        <div class="brk brk-r"></div>
+                    </div>
+                    <span class="eq-sign">=</span>
+                    <div class="mat-outer">
+                        <div class="brk brk-l"></div>
+                        <table class="num-mtx">
+                            <tr>
+                                <td id="n-rz00">0.866-0.500i</td>
+                                <td>0</td>
+                            </tr>
+                            <tr>
+                                <td>0</td>
+                                <td id="n-rz11">0.866+0.500i</td>
+                            </tr>
+                        </table>
+                        <div class="brk brk-r"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="matrix-block">
+                <div class="meq-label">R<sub>z</sub> · R<sub>y</sub></div>
+                <div class="mat-row">
+                    <div class="mat-outer">
+                        <div class="brk brk-l"></div>
+                        <table class="mtx" style="border-spacing:6px 3px">
+                            <tr>
+                                <td id="p00"></td>
+                                <td id="p01"></td>
+                            </tr>
+                            <tr>
+                                <td id="p10"></td>
+                                <td id="p11"></td>
+                            </tr>
+                        </table>
+                        <div class="brk brk-r"></div>
+                    </div>
+                    <span class="eq-sign">=</span>
+                    <div class="mat-outer">
+                        <div class="brk brk-l"></div>
+                        <table class="num-mtx">
+                            <tr>
+                                <td id="n-p00">0.801-0.462i</td>
+                                <td id="n-p01">-0.332+0.192i</td>
+                            </tr>
+                            <tr>
+                                <td id="n-p10">0.332+0.192i</td>
+                                <td id="n-p11">0.801+0.462i</td>
+                            </tr>
+                        </table>
+                        <div class="brk brk-r"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <hr>
+    <div>
+        <div class="sec-title">Legend</div>
+        <div class="legend">
+            <div class="leg-item">
+                <svg width="24" height="10" style="flex-shrink:0">
+                    <line x1="0" y1="5" x2="17" y2="5" stroke="#3399ff" stroke-width="2.5"/>
+                    <polygon points="17,2 24,5 17,8" fill="#3399ff"/>
+                </svg>
+                <span>α = cos(θ/2) &nbsp;(real, +x axis)</span>
+            </div>
+            <div class="leg-item">
+                <svg width="24" height="10" style="flex-shrink:0">
+                    <line x1="0" y1="5" x2="17" y2="5" stroke="#ff3333" stroke-width="2.5"/>
+                    <polygon points="17,2 24,5 17,8" fill="#ff3333"/>
+                </svg>
+                <span>β = sin(θ/2) &thinsp;·&thinsp; e<sup>iφ</sup></span>
+            </div>
+            <div class="leg-item">
+                <svg width="24" height="10" style="flex-shrink:0">
+                    <circle cx="12" cy="5" r="5" fill="#00e676"/>
+                </svg>
+                <span>Bloch state |ψ⟩</span>
+            </div>
+        </div>
+    </div>
+    <hr>
+    <div>
+        <div class="sec-title">Quantum State</div>
+        <div class="state-box">
+            |ψ⟩ = <b id="s-a" style="color:#3399ff">0.707</b> |0⟩<br>
+            &emsp;+ e<sup>i·<b id="s-phi" style="color:#ff8888">1.047</b></sup>
+            <b id="s-b" style="color:#ff3333">0.707</b> |1⟩
+            <br><br>
+            Bloch: (<b id="s-bx" style="color:#00e676">0.500</b>,
+            <b id="s-by" style="color:#00e676">0.866</b>,
+            <b id="s-bz" style="color:#00e676">0.000</b>)
+        </div>
+    </div>
+</div>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls }      from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const container = document.getElementById('canvas-container');
+
+// ── Scene ──────────────────────────────────────────────────────────────────
+const scene = new THREE.Scene();
+
+const camera = new THREE.PerspectiveCamera(
+    50, container.clientWidth / container.clientHeight, 0.01, 100
+);
+camera.position.set(2.4, 1.5, 2.0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(container.clientWidth, container.clientHeight);
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setClearColor(0x0d1117);
+container.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.setSize(container.clientWidth, container.clientHeight);
+Object.assign(labelRenderer.domElement.style, {
+    position: 'absolute', top: '0', pointerEvents: 'none'
+});
+container.appendChild(labelRenderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 1.2;
+controls.maxDistance = 10;
+
+// ── Coordinate mapping ────────────────────────────────────────────────────
+// Bloch axes: x (east), y (equatorial north), z (up, poles)
+// Three.js: x=east, y=up, z=toward-viewer
+// Mapping: bloch(bx,by,bz) → three(bx, bz, by)
+const b2t = (bx, by, bz) => new THREE.Vector3(bx, bz, -by);
+
+// ── Sphere ─────────────────────────────────────────────────────────────────
+const sphereGeo = new THREE.SphereGeometry(1, 48, 36);
+
+// Translucent fill
+scene.add(new THREE.Mesh(sphereGeo, new THREE.MeshPhongMaterial({
+    color: 0x1e3d60, transparent: true, opacity: 0.10,
+    side: THREE.DoubleSide, depthWrite: false,
+})));
+
+// Wireframe overlay
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({
+    color: 0x2a4a7c, wireframe: true, transparent: true, opacity: 0.15,
+})));
+
+// ── Equatorial disk (shows the amplitude plane) ────────────────────────────
+const disk = new THREE.Mesh(
+    new THREE.CircleGeometry(1, 64),
+    new THREE.MeshBasicMaterial({
+        color: 0x1a3a8a, transparent: true, opacity: 0.07,
+        side: THREE.DoubleSide, depthWrite: false,
+    })
+);
+disk.rotation.x = -Math.PI / 2; // circle lies in xz plane (y=0) = bloch equatorial plane
+scene.add(disk);
+
+// ── Reference circles ──────────────────────────────────────────────────────
+const N = 128;
+const ring = (pts, color, opacity) => new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity })
+);
+const arc = (fn) => Array.from({ length: N + 1 }, (_, i) => fn(i / N * Math.PI * 2));
+
+// Equator: bloch z=0 → three y=0 (circle in xz plane)
+scene.add(ring(arc(a => new THREE.Vector3(Math.cos(a), 0, Math.sin(a))), 0x5a7aac, 0.75));
+// Meridian in bloch xz plane → three xy plane (z=0)
+scene.add(ring(arc(a => new THREE.Vector3(Math.cos(a), Math.sin(a), 0)), 0x354e7a, 0.40));
+// Meridian in bloch yz plane → three yz plane (x=0)
+scene.add(ring(arc(a => new THREE.Vector3(0, Math.sin(a), -Math.cos(a))), 0x354e7a, 0.40));
+
+// ── Coordinate axes ────────────────────────────────────────────────────────
+const axMat = () => new THREE.LineBasicMaterial({ color: 0x888888, transparent: true, opacity: 0.40 });
+const axLine = (a, b) => new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([a, b]), axMat()
+);
+scene.add(axLine(new THREE.Vector3(-1.5, 0,    0  ), new THREE.Vector3(1.5, 0,   0  ))); // bloch x
+scene.add(axLine(new THREE.Vector3( 0,  -1.5,  0  ), new THREE.Vector3(0,   1.5, 0  ))); // bloch z (up)
+scene.add(axLine(new THREE.Vector3( 0,   0,   -1.5), new THREE.Vector3(0,   0,   1.5))); // bloch y
+
+// Pole dots
+[b2t(0, 0, 1), b2t(0, 0, -1)].forEach(p => {
+    const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.032, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xaaaaaa })
+    );
+    dot.position.copy(p);
+    scene.add(dot);
+});
+
+// ── Labels ─────────────────────────────────────────────────────────────────
+function addLabel(html, pos, color = '#a0a8b0') {
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    div.style.cssText = `color:${color};font:13px 'Courier New',monospace;
+        pointer-events:none;text-shadow:0 0 8px #000,0 0 4px #000;`;
+    const obj = new CSS2DObject(div);
+    obj.position.copy(pos);
+    scene.add(obj);
+}
+
+addLabel('|0⟩', b2t(0.08, 0,  1.22));
+addLabel('|1⟩', b2t(0.08, 0, -1.22));
+addLabel('x',   new THREE.Vector3(1.58, 0.06, 0));
+addLabel('y',   new THREE.Vector3(0, 0.06, -1.58));
+
+// ── Lighting ───────────────────────────────────────────────────────────────
+scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+
+// ── Vectors ────────────────────────────────────────────────────────────────
+const MIN_LEN = 0.02;
+
+const blueArrow = new THREE.ArrowHelper(
+    new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 0.707, 0x3399ff
+);
+scene.add(blueArrow);
+
+const redArrow = new THREE.ArrowHelper(
+    new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 0.707, 0xff3333
+);
+scene.add(redArrow);
+
+// Bloch state point + line from origin
+const blochDot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.058, 16, 16),
+    new THREE.MeshBasicMaterial({ color: 0x00e676 })
+);
+scene.add(blochDot);
+
+const blochLinePts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0)];
+const blochLineGeo = new THREE.BufferGeometry().setFromPoints(blochLinePts);
+scene.add(new THREE.Line(blochLineGeo,
+    new THREE.LineBasicMaterial({ color: 0x00e676, transparent: true, opacity: 0.55 })
+));
+
+// ── Arrow helper ───────────────────────────────────────────────────────────
+function setArrow(arrow, dir, len) {
+    if (len < MIN_LEN) { arrow.visible = false; return; }
+    arrow.visible = true;
+    arrow.setDirection(dir.clone().normalize());
+    const hl = Math.min(0.15, Math.max(0.05, len * 0.22));
+    arrow.setLength(len, hl, hl * 0.55);
+}
+
+// ── Matrix display ─────────────────────────────────────────────────────────
+let useRadians = false;
+function fmtDeg(rad) { return (rad * 180 / Math.PI).toFixed(1) + '°'; }
+function fmtPi(rad)  { return (rad / Math.PI).toFixed(3) + 'π'; }
+function fmt(rad)    { return useRadians ? fmtPi(rad) : fmtDeg(rad); }
+
+function fmtComplex(re, im) {
+    if (Math.abs(im) < 0.0005) return re.toFixed(3);
+    if (Math.abs(re) < 0.0005) return (im >= 0 ? '' : '-') + Math.abs(im).toFixed(3) + 'i';
+    const sign = im >= 0 ? '+' : '-';
+    return `${re.toFixed(3)}${sign}${Math.abs(im).toFixed(3)}i`;
+}
+
+function updateMatrices(theta, phi) {
+    const th2 = fmt(theta / 2);
+    const ph2 = fmt(phi / 2);
+
+    document.getElementById('lbl-theta').textContent = fmt(theta);
+    document.getElementById('lbl-phi').textContent   = fmt(phi);
+
+    // Ry(θ) — real-valued entries
+    document.getElementById('ry00').textContent = `cos(${th2})`;
+    document.getElementById('ry01').textContent = `−sin(${th2})`;
+    document.getElementById('ry10').textContent = `sin(${th2})`;
+    document.getElementById('ry11').textContent = `cos(${th2})`;
+
+    // Rz(φ) — polar form
+    document.getElementById('rz00').innerHTML = `e<sup>−i·${ph2}</sup>`;
+    document.getElementById('rz11').innerHTML = `e<sup>+i·${ph2}</sup>`;
+
+    // Product Rz·Ry — polar form, two-line cells
+    // [0,0] = cos(θ/2)·e^{−iφ/2}     [0,1] = −sin(θ/2)·e^{−iφ/2}
+    // [1,0] = sin(θ/2)·e^{+iφ/2}     [1,1] =  cos(θ/2)·e^{+iφ/2}
+    document.getElementById('p00').innerHTML =
+        `<div>cos(${th2})</div><div class="ph">·e<sup>−i·${ph2}</sup></div>`;
+    document.getElementById('p01').innerHTML =
+        `<div class="neg-cell">−sin(${th2})</div><div class="ph">·e<sup>−i·${ph2}</sup></div>`;
+    document.getElementById('p10').innerHTML =
+        `<div>sin(${th2})</div><div class="ph">·e<sup>+i·${ph2}</sup></div>`;
+    document.getElementById('p11').innerHTML =
+        `<div>cos(${th2})</div><div class="ph">·e<sup>+i·${ph2}</sup></div>`;
+
+    // Numerical matrices
+    const cT2 = Math.cos(theta / 2), sT2 = Math.sin(theta / 2);
+    const cP2 = Math.cos(phi   / 2), sP2 = Math.sin(phi   / 2);
+
+    // Ry — real entries
+    document.getElementById('n-ry00').textContent =  cT2.toFixed(3);
+    document.getElementById('n-ry01').textContent = (-sT2).toFixed(3);
+    document.getElementById('n-ry10').textContent =  sT2.toFixed(3);
+    document.getElementById('n-ry11').textContent =  cT2.toFixed(3);
+
+    // Rz — complex diagonal: e^(∓iφ/2) = cP2 ∓ i·sP2
+    document.getElementById('n-rz00').textContent = fmtComplex( cP2, -sP2);
+    document.getElementById('n-rz11').textContent = fmtComplex( cP2,  sP2);
+
+    // Product Rz·Ry
+    document.getElementById('n-p00').textContent = fmtComplex( cT2*cP2, -cT2*sP2);
+    document.getElementById('n-p01').textContent = fmtComplex(-sT2*cP2,  sT2*sP2);
+    document.getElementById('n-p10').textContent = fmtComplex( sT2*cP2,  sT2*sP2);
+    document.getElementById('n-p11').textContent = fmtComplex( cT2*cP2,  cT2*sP2);
+}
+
+// ── Update ─────────────────────────────────────────────────────────────────
+function update() {
+    const theta = (parseInt(document.getElementById('sl-theta').value) / 1000) * Math.PI;
+    const phi   = (parseInt(document.getElementById('sl-phi').value)   / 1000) * (2 * Math.PI);
+
+    const cT = Math.cos(theta / 2), sT = Math.sin(theta / 2);
+    const cP = Math.cos(phi),        sP = Math.sin(phi);
+
+    // Blue: α = cos(θ/2), fixed along bloch +x (= three +x)
+    setArrow(blueArrow, new THREE.Vector3(1, 0, 0), cT);
+
+    // Red: β = sin(θ/2)·e^{iφ}, direction (cP, sP, 0) in bloch → (cP, 0, -sP) in three
+    setArrow(redArrow, new THREE.Vector3(cP, 0, -sP), sT);
+
+    // Bloch point: standard spherical coords (θ polar angle, φ azimuthal)
+    const bp = b2t(
+        Math.sin(theta) * cP,   // bloch x
+        Math.sin(theta) * sP,   // bloch y
+        Math.cos(theta)         // bloch z
+    );
+    blochDot.position.copy(bp);
+
+    // Update line end-point
+    const arr = blochLineGeo.attributes.position.array;
+    arr[3] = bp.x; arr[4] = bp.y; arr[5] = bp.z;
+    blochLineGeo.attributes.position.needsUpdate = true;
+
+    // Sidebar
+    document.getElementById('v-theta').textContent = fmt(theta);
+    document.getElementById('v-phi').textContent   = fmt(phi);
+    document.getElementById('s-a').textContent   = cT.toFixed(3);
+    document.getElementById('s-b').textContent   = sT.toFixed(3);
+    document.getElementById('s-phi').textContent = fmt(phi);
+    // Display bloch coords: b2t maps (bx,by,bz)→(bx,bz,-by), so bp.x=bx, bp.z=-by, bp.y=bz
+    document.getElementById('s-bx').textContent = bp.x.toFixed(3);
+    document.getElementById('s-by').textContent = (-bp.z).toFixed(3);
+    document.getElementById('s-bz').textContent = bp.y.toFixed(3);
+
+    updateMatrices(theta, phi);
+}
+
+document.getElementById('sl-theta').addEventListener('input', update);
+document.getElementById('sl-phi').addEventListener('input', update);
+document.getElementById('unit-tog').addEventListener('change', e => {
+    useRadians = e.target.checked;
+    update();
+});
+update();
+
+// ── Animate ────────────────────────────────────────────────────────────────
+(function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+    labelRenderer.render(scene, camera);
+})();
+
+// ── Resize ─────────────────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+    const w = container.clientWidth, h = container.clientHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    labelRenderer.setSize(w, h);
+});
+</script>
+</body>
+</html>
