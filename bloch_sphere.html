@@ -172,13 +172,13 @@
             </div>
 
             <div class="matrix-block">
-                <div class="meq-label">R<sub>z</sub>(<span id="lbl-phi">60.1°</span>)</div>
+                <div class="meq-label">P(<span id="lbl-phi">60.1°</span>)</div>
                 <div class="mat-row">
                     <div class="mat-outer">
                         <div class="brk brk-l"></div>
                         <table class="mtx">
                             <tr>
-                                <td id="rz00" class="ph">e<sup>−i·30.0°</sup></td>
+                                <td id="rz00">1</td>
                                 <td>0</td>
                             </tr>
                             <tr>
@@ -207,7 +207,7 @@
             </div>
 
             <div class="matrix-block">
-                <div class="meq-label">R<sub>z</sub> · R<sub>y</sub></div>
+                <div class="meq-label">P · R<sub>y</sub></div>
                 <div class="mat-row">
                     <div class="mat-outer">
                         <div class="brk brk-l"></div>
@@ -460,7 +460,7 @@ function fmtComplex(re, im) {
 
 function updateMatrices(theta, phi) {
     const th2 = fmt(theta / 2);
-    const ph2 = fmt(phi / 2);
+    const ph  = fmt(phi);
 
     document.getElementById('lbl-theta').textContent = fmt(theta);
     document.getElementById('lbl-phi').textContent   = fmt(phi);
@@ -471,25 +471,23 @@ function updateMatrices(theta, phi) {
     document.getElementById('ry10').textContent = `sin(${th2})`;
     document.getElementById('ry11').textContent = `cos(${th2})`;
 
-    // Rz(φ) — polar form
-    document.getElementById('rz00').innerHTML = `e<sup>−i·${ph2}</sup>`;
-    document.getElementById('rz11').innerHTML = `e<sup>+i·${ph2}</sup>`;
+    // P(φ) — phase gate: [[1, 0], [0, e^{iφ}]]
+    document.getElementById('rz00').textContent = '1';
+    document.getElementById('rz11').innerHTML = `e<sup>+i·${ph}</sup>`;
 
-    // Product Rz·Ry — polar form, two-line cells
-    // [0,0] = cos(θ/2)·e^{−iφ/2}     [0,1] = −sin(θ/2)·e^{−iφ/2}
-    // [1,0] = sin(θ/2)·e^{+iφ/2}     [1,1] =  cos(θ/2)·e^{+iφ/2}
-    document.getElementById('p00').innerHTML =
-        `<div>cos(${th2})</div><div class="ph">·e<sup>−i·${ph2}</sup></div>`;
-    document.getElementById('p01').innerHTML =
-        `<div class="neg-cell">−sin(${th2})</div><div class="ph">·e<sup>−i·${ph2}</sup></div>`;
+    // Product P·Ry
+    // [0,0] = cos(θ/2)          [0,1] = −sin(θ/2)
+    // [1,0] = e^{iφ}·sin(θ/2)  [1,1] =  e^{iφ}·cos(θ/2)
+    document.getElementById('p00').textContent = `cos(${th2})`;
+    document.getElementById('p01').textContent = `−sin(${th2})`;
     document.getElementById('p10').innerHTML =
-        `<div>sin(${th2})</div><div class="ph">·e<sup>+i·${ph2}</sup></div>`;
+        `<div>sin(${th2})</div><div class="ph">·e<sup>+i·${ph}</sup></div>`;
     document.getElementById('p11').innerHTML =
-        `<div>cos(${th2})</div><div class="ph">·e<sup>+i·${ph2}</sup></div>`;
+        `<div>cos(${th2})</div><div class="ph">·e<sup>+i·${ph}</sup></div>`;
 
     // Numerical matrices
     const cT2 = Math.cos(theta / 2), sT2 = Math.sin(theta / 2);
-    const cP2 = Math.cos(phi   / 2), sP2 = Math.sin(phi   / 2);
+    const cP  = Math.cos(phi),        sP  = Math.sin(phi);
 
     // Ry — real entries
     document.getElementById('n-ry00').textContent =  cT2.toFixed(3);
@@ -497,15 +495,15 @@ function updateMatrices(theta, phi) {
     document.getElementById('n-ry10').textContent =  sT2.toFixed(3);
     document.getElementById('n-ry11').textContent =  cT2.toFixed(3);
 
-    // Rz — complex diagonal: e^(∓iφ/2) = cP2 ∓ i·sP2
-    document.getElementById('n-rz00').textContent = fmtComplex( cP2, -sP2);
-    document.getElementById('n-rz11').textContent = fmtComplex( cP2,  sP2);
+    // P(φ) — phase gate entries
+    document.getElementById('n-rz00').textContent = '1';
+    document.getElementById('n-rz11').textContent = fmtComplex(cP, sP);
 
-    // Product Rz·Ry
-    document.getElementById('n-p00').textContent = fmtComplex( cT2*cP2, -cT2*sP2);
-    document.getElementById('n-p01').textContent = fmtComplex(-sT2*cP2,  sT2*sP2);
-    document.getElementById('n-p10').textContent = fmtComplex( sT2*cP2,  sT2*sP2);
-    document.getElementById('n-p11').textContent = fmtComplex( cT2*cP2,  cT2*sP2);
+    // Product P·Ry
+    document.getElementById('n-p00').textContent =  cT2.toFixed(3);
+    document.getElementById('n-p01').textContent = (-sT2).toFixed(3);
+    document.getElementById('n-p10').textContent = fmtComplex(sT2 * cP, sT2 * sP);
+    document.getElementById('n-p11').textContent = fmtComplex(cT2 * cP, cT2 * sP);
 }
 
 // ── Update ─────────────────────────────────────────────────────────────────
