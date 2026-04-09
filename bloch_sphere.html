@@ -448,6 +448,54 @@ function fmtComplex(re, im) {
 }
 
 // ═══════════════════════════════════════════════════════════════
+// THEME PALETTES
+// ═══════════════════════════════════════════════════════════════
+const DARK = {
+    bg:         0x0d1117,
+    sphereFill: { hex: 0x1e3d60, opacity: 0.10 },
+    sphereWire: { hex: 0x2a4a7c, opacity: 0.15 },
+    blochDisk:  { hex: 0x1a3a8a, opacity: 0.07 },
+    eqRing:     { hex: 0x5a7aac, opacity: 0.75 },
+    meridRing:  { hex: 0x354e7a, opacity: 0.40 },
+    axes:       { hex: 0x888888, opacity: 0.40 },
+    poleDot:    0xaaaaaa,
+    blochDot:   0x00e676,
+    blochLine:  { hex: 0x00e676, opacity: 0.55 },
+    blochLabel: { color: '#a0a8b0', shadow: '0 0 8px #000,0 0 4px #000' },
+    propAxis:   { hex: 0x888888, opacity: 0.50 },
+    propArrow:  0x888888,
+    pDisk:      { hex: 0x1a2540, opacity: 0.20 },
+    pRing:      { hex: 0x334466, opacity: 0.60 },
+    ellipse:    { hex: 0xdddddd, opacity: 0.75 },
+    ribbon:     { hex: 0x0099bb, opacity: 0.80 },
+    fieldArrow: 0x00e5ff,
+    discLabel:  { shadow: '0 0 6px #000,0 0 3px #000' },
+    zLabel:     { color: '#999aaa', shadow: '0 0 6px #000,0 0 3px #000' },
+};
+const LIGHT = {
+    bg:         0xf0f4f8,
+    sphereFill: { hex: 0xaaccee, opacity: 0.20 },
+    sphereWire: { hex: 0x4477aa, opacity: 0.25 },
+    blochDisk:  { hex: 0x7799cc, opacity: 0.12 },
+    eqRing:     { hex: 0x2255aa, opacity: 0.70 },
+    meridRing:  { hex: 0x3366bb, opacity: 0.35 },
+    axes:       { hex: 0x444444, opacity: 0.50 },
+    poleDot:    0x555555,
+    blochDot:   0x00aa55,
+    blochLine:  { hex: 0x00aa55, opacity: 0.60 },
+    blochLabel: { color: '#1a2a4a', shadow: '0 0 6px #fff,0 0 3px #fff' },
+    propAxis:   { hex: 0x555555, opacity: 0.60 },
+    propArrow:  0x555555,
+    pDisk:      { hex: 0x99bbdd, opacity: 0.20 },
+    pRing:      { hex: 0x3355aa, opacity: 0.50 },
+    ellipse:    { hex: 0x334466, opacity: 0.75 },
+    ribbon:     { hex: 0x005f88, opacity: 0.80 },
+    fieldArrow: 0x0077aa,
+    discLabel:  { shadow: '0 0 6px #fff,0 0 3px #fff' },
+    zLabel:     { color: '#334466', shadow: '0 0 6px #fff,0 0 3px #fff' },
+};
+
+// ═══════════════════════════════════════════════════════════════
 // BLOCH SPHERE SCENE
 // ═══════════════════════════════════════════════════════════════
 const blochContainer = document.getElementById('bloch-container');
@@ -481,27 +529,25 @@ blochControls.maxDistance = 10;
 // Coordinate mapping: bloch(bx,by,bz) → three(bx, bz, -by)
 const b2t = (bx, by, bz) => new THREE.Vector3(bx, bz, -by);
 
+// Theme-able material refs — Bloch
+let sphereFillMat, sphereWireMat, blochDiskMat, eqRingMat, blochDotMat, blochLineMat;
+const meridRingMats = [], axisMats = [], poleDotMats = [], blochLabelDivs = [];
+
 // Sphere
-blochScene.add(new THREE.Mesh(
-    new THREE.SphereGeometry(1, 48, 36),
-    new THREE.MeshPhongMaterial({
-        color: 0x1e3d60, transparent: true, opacity: 0.10,
-        side: THREE.DoubleSide, depthWrite: false,
-    })
-));
-blochScene.add(new THREE.Mesh(
-    new THREE.SphereGeometry(1, 20, 14),
-    new THREE.MeshBasicMaterial({ color: 0x2a4a7c, wireframe: true, transparent: true, opacity: 0.15 })
-));
+sphereFillMat = new THREE.MeshPhongMaterial({
+    color: 0x1e3d60, transparent: true, opacity: 0.10,
+    side: THREE.DoubleSide, depthWrite: false,
+});
+blochScene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 48, 36), sphereFillMat));
+sphereWireMat = new THREE.MeshBasicMaterial({ color: 0x2a4a7c, wireframe: true, transparent: true, opacity: 0.15 });
+blochScene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), sphereWireMat));
 
 // Equatorial disk
-const blochDisk = new THREE.Mesh(
-    new THREE.CircleGeometry(1, 64),
-    new THREE.MeshBasicMaterial({
-        color: 0x1a3a8a, transparent: true, opacity: 0.07,
-        side: THREE.DoubleSide, depthWrite: false,
-    })
-);
+blochDiskMat = new THREE.MeshBasicMaterial({
+    color: 0x1a3a8a, transparent: true, opacity: 0.07,
+    side: THREE.DoubleSide, depthWrite: false,
+});
+const blochDisk = new THREE.Mesh(new THREE.CircleGeometry(1, 64), blochDiskMat);
 blochDisk.rotation.x = -Math.PI / 2;
 blochScene.add(blochDisk);
 
@@ -512,25 +558,29 @@ const ring = (pts, color, opacity) => new THREE.LineLoop(
     new THREE.LineBasicMaterial({ color, transparent: true, opacity })
 );
 const arc = fn => Array.from({ length: N + 1 }, (_, i) => fn(i / N * Math.PI * 2));
-blochScene.add(ring(arc(a => new THREE.Vector3(Math.cos(a), 0, Math.sin(a))), 0x5a7aac, 0.75));
-blochScene.add(ring(arc(a => new THREE.Vector3(Math.cos(a), Math.sin(a), 0)), 0x354e7a, 0.40));
-blochScene.add(ring(arc(a => new THREE.Vector3(0, Math.sin(a), -Math.cos(a))), 0x354e7a, 0.40));
+const eqRingObj = ring(arc(a => new THREE.Vector3(Math.cos(a), 0, Math.sin(a))), 0x5a7aac, 0.75);
+eqRingMat = eqRingObj.material; blochScene.add(eqRingObj);
+[arc(a => new THREE.Vector3(Math.cos(a), Math.sin(a), 0)),
+ arc(a => new THREE.Vector3(0, Math.sin(a), -Math.cos(a)))].forEach(pts => {
+    const obj = ring(pts, 0x354e7a, 0.40);
+    meridRingMats.push(obj.material); blochScene.add(obj);
+});
 
 // Axes
-const axMat = () => new THREE.LineBasicMaterial({ color: 0x888888, transparent: true, opacity: 0.40 });
-const axLine = (a, b) => new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints([a, b]), axMat()
-);
+const axLine = (a, b) => {
+    const mat = new THREE.LineBasicMaterial({ color: 0x888888, transparent: true, opacity: 0.40 });
+    axisMats.push(mat);
+    return new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), mat);
+};
 blochScene.add(axLine(new THREE.Vector3(-1.5, 0, 0),   new THREE.Vector3(1.5, 0, 0)));
 blochScene.add(axLine(new THREE.Vector3(0, -1.5, 0),   new THREE.Vector3(0, 1.5, 0)));
 blochScene.add(axLine(new THREE.Vector3(0, 0, -1.5),   new THREE.Vector3(0, 0, 1.5)));
 
 // Pole dots
 [b2t(0, 0, 1), b2t(0, 0, -1)].forEach(p => {
-    const dot = new THREE.Mesh(
-        new THREE.SphereGeometry(0.032, 8, 8),
-        new THREE.MeshBasicMaterial({ color: 0xaaaaaa })
-    );
+    const mat = new THREE.MeshBasicMaterial({ color: 0xaaaaaa });
+    poleDotMats.push(mat);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), mat);
     dot.position.copy(p);
     blochScene.add(dot);
 });
@@ -541,6 +591,7 @@ function addBlochLabel(html, pos, color = '#a0a8b0') {
     div.innerHTML = html;
     div.style.cssText = `color:${color};font:13px 'Courier New',monospace;
         pointer-events:none;text-shadow:0 0 8px #000,0 0 4px #000;`;
+    blochLabelDivs.push(div);
     const obj = new CSS2DObject(div);
     obj.position.copy(pos);
     blochScene.add(obj);
@@ -559,17 +610,14 @@ blochScene.add(blueArrow);
 const redArrow  = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0,0,0), 0.707, 0xff3333);
 blochScene.add(redArrow);
 
-const blochDot = new THREE.Mesh(
-    new THREE.SphereGeometry(0.058, 16, 16),
-    new THREE.MeshBasicMaterial({ color: 0x00e676 })
-);
+blochDotMat = new THREE.MeshBasicMaterial({ color: 0x00e676 });
+const blochDot = new THREE.Mesh(new THREE.SphereGeometry(0.058, 16, 16), blochDotMat);
 blochScene.add(blochDot);
 
 const blochLinePts = [new THREE.Vector3(0,0,0), new THREE.Vector3(0,1,0)];
 const blochLineGeo = new THREE.BufferGeometry().setFromPoints(blochLinePts);
-blochScene.add(new THREE.Line(blochLineGeo,
-    new THREE.LineBasicMaterial({ color: 0x00e676, transparent: true, opacity: 0.55 })
-));
+blochLineMat = new THREE.LineBasicMaterial({ color: 0x00e676, transparent: true, opacity: 0.55 });
+blochScene.add(new THREE.Line(blochLineGeo, blochLineMat));
 
 function setArrow(arrow, dir, len) {
     if (len < MIN_LEN) { arrow.visible = false; return; }
@@ -691,41 +739,47 @@ photonControls.maxDistance    = 18;
 
 photonScene.add(new THREE.AmbientLight(0xffffff, 1.0));
 
-function mkLabel(html, pos, color = '#a0a8b0') {
+// Theme-able material refs — Photon
+let propAxisMat, propArrowRef, pDiskMat, pRingMat, ellipseMat;
+const zLabelDivs = [], discLabelDivs = [];
+
+function mkLabel(html, pos, color = '#a0a8b0', track = null) {
     const div = document.createElement('div');
     div.innerHTML = html;
     div.style.cssText =
         `color:${color};font:13px 'Courier New',monospace;pointer-events:none;` +
         `text-shadow:0 0 6px #000,0 0 3px #000;`;
+    if (track) track.push(div);
     const obj = new CSS2DObject(div);
     obj.position.copy(pos);
     photonScene.add(obj);
 }
 
 // Propagation axis
+propAxisMat = new THREE.LineBasicMaterial({ color: 0x888888, transparent: true, opacity: 0.5 });
 photonScene.add(new THREE.Line(
     new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(0, 0, -0.4),
         new THREE.Vector3(0, 0, WAVE_LEN + 0.5)
     ]),
-    new THREE.LineBasicMaterial({ color: 0x888888, transparent: true, opacity: 0.5 })
+    propAxisMat
 ));
-photonScene.add(new THREE.ArrowHelper(
+propArrowRef = new THREE.ArrowHelper(
     new THREE.Vector3(0, 0, 1),
     new THREE.Vector3(0, 0, WAVE_LEN + 0.25),
     0.45, 0x888888, 0.3, 0.1
-));
-mkLabel('z', new THREE.Vector3(0.18, 0.08, WAVE_LEN + 0.85), '#999aaa');
+);
+photonScene.add(propArrowRef);
+mkLabel('z', new THREE.Vector3(0.18, 0.08, WAVE_LEN + 0.85), '#999aaa', zLabelDivs);
 
 // Cross-section disc
 const R = AMP + 0.22;
-photonScene.add(new THREE.Mesh(
-    new THREE.CircleGeometry(R, 56),
-    new THREE.MeshBasicMaterial({
-        color: 0x1a2540, transparent: true, opacity: 0.20,
-        side: THREE.DoubleSide, depthWrite: false
-    })
-));
+pDiskMat = new THREE.MeshBasicMaterial({
+    color: 0x1a2540, transparent: true, opacity: 0.20,
+    side: THREE.DoubleSide, depthWrite: false
+});
+photonScene.add(new THREE.Mesh(new THREE.CircleGeometry(R, 56), pDiskMat));
+pRingMat = new THREE.LineBasicMaterial({ color: 0x334466, transparent: true, opacity: 0.6 });
 photonScene.add(new THREE.LineLoop(
     new THREE.BufferGeometry().setFromPoints(
         Array.from({ length: 57 }, (_, i) => {
@@ -733,7 +787,7 @@ photonScene.add(new THREE.LineLoop(
             return new THREE.Vector3(Math.cos(a) * R, Math.sin(a) * R, 0);
         })
     ),
-    new THREE.LineBasicMaterial({ color: 0x334466, transparent: true, opacity: 0.6 })
+    pRingMat
 ));
 
 // Axis lines on disc
@@ -749,17 +803,15 @@ photonScene.add(new THREE.Line(
     ]),
     new THREE.LineBasicMaterial({ color: COL_V, transparent: true, opacity: 0.25 })
 ));
-mkLabel('|0⟩', new THREE.Vector3(-(R + 0.1),  0.05, 0), '#5599ff');
-mkLabel('|1⟩', new THREE.Vector3(0.07, R + 0.1, 0), '#ff6666');
+mkLabel('|0⟩', new THREE.Vector3(-(R + 0.1),  0.05, 0), '#5599ff', discLabelDivs);
+mkLabel('|1⟩', new THREE.Vector3(0.07, R + 0.1, 0), '#ff6666', discLabelDivs);
 
 // Polarization ellipse
 const ellipseGeo = new THREE.BufferGeometry();
 const EP = new Float32Array(101 * 3);
 ellipseGeo.setAttribute('position', new THREE.BufferAttribute(EP, 3));
-photonScene.add(new THREE.LineLoop(
-    ellipseGeo,
-    new THREE.LineBasicMaterial({ color: 0xdddddd, transparent: true, opacity: 0.75 })
-));
+ellipseMat = new THREE.LineBasicMaterial({ color: 0xdddddd, transparent: true, opacity: 0.75 });
+photonScene.add(new THREE.LineLoop(ellipseGeo, ellipseMat));
 
 // Wave curve
 const ribbonGeo = new THREE.BufferGeometry();
@@ -841,6 +893,57 @@ function updatePhoton() {
 }
 
 // ═══════════════════════════════════════════════════════════════
+// THEME
+// ═══════════════════════════════════════════════════════════════
+function applyMat(mat, spec) {
+    mat.color.setHex(spec.hex);
+    mat.opacity = spec.opacity;
+    mat.needsUpdate = true;
+}
+
+function setTheme(isLight) {
+    const t = isLight ? LIGHT : DARK;
+
+    blochRenderer.setClearColor(t.bg);
+    photonRenderer.setClearColor(t.bg);
+
+    // Bloch sphere geometry
+    applyMat(sphereFillMat, t.sphereFill);
+    applyMat(sphereWireMat, t.sphereWire);
+    applyMat(blochDiskMat,  t.blochDisk);
+    applyMat(eqRingMat,     t.eqRing);
+    meridRingMats.forEach(m => applyMat(m, t.meridRing));
+    axisMats.forEach(m      => applyMat(m, t.axes));
+    poleDotMats.forEach(m   => { m.color.setHex(t.poleDot); m.needsUpdate = true; });
+    blochDotMat.color.setHex(t.blochDot); blochDotMat.needsUpdate = true;
+    applyMat(blochLineMat, t.blochLine);
+
+    // Bloch CSS2D labels
+    blochLabelDivs.forEach(div => {
+        div.style.color      = t.blochLabel.color;
+        div.style.textShadow = t.blochLabel.shadow;
+    });
+
+    // Photon geometry
+    applyMat(propAxisMat, t.propAxis);
+    propArrowRef.setColor(t.propArrow);
+    applyMat(pDiskMat,   t.pDisk);
+    applyMat(pRingMat,   t.pRing);
+    applyMat(ellipseMat, t.ellipse);
+    applyMat(ribbonLine.material, t.ribbon);
+    photonArrows.forEach(({ arr }) => arr.setColor(t.fieldArrow));
+
+    // Photon CSS2D labels
+    zLabelDivs.forEach(div => {
+        div.style.color      = t.zLabel.color;
+        div.style.textShadow = t.zLabel.shadow;
+    });
+    discLabelDivs.forEach(div => {
+        div.style.textShadow = t.discLabel.shadow;
+    });
+}
+
+// ═══════════════════════════════════════════════════════════════
 // SHARED SIDEBAR UPDATE
 // ═══════════════════════════════════════════════════════════════
 function updateSidebar() {
@@ -899,8 +1002,10 @@ document.getElementById('tog-arrows').addEventListener('change', e => { showArro
 document.getElementById('tog-ribbon').addEventListener('change', e => { showRibbon     = e.target.checked; updatePhoton(); });
 document.getElementById('tog-comp'  ).addEventListener('change', e => { showComponents = e.target.checked; updatePhoton(); });
 document.getElementById('tog-anim'  ).addEventListener('change', e => { animating      = e.target.checked; });
-document.getElementById('light-tog' ).addEventListener('change', e => {
-    document.body.classList.toggle('light', e.target.checked);
+document.getElementById('light-tog').addEventListener('change', e => {
+    const isLight = e.target.checked;
+    document.body.classList.toggle('light', isLight);
+    setTheme(isLight);
 });
 
 ['bloch', 'photon'].forEach(id => {
@@ -914,6 +1019,7 @@ document.getElementById('light-tog' ).addEventListener('change', e => {
 });
 
 update();
+setTheme(false);
 
 // ═══════════════════════════════════════════════════════════════
 // RENDER LOOP
