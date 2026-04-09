@@ -14,7 +14,50 @@
             height: 100vh;
             overflow: hidden;
         }
-        #canvas-container { flex: 1; position: relative; }
+        #left-pane {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        #bloch-container {
+            flex: 55;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+        }
+        #photon-container {
+            flex: 45;
+            position: relative;
+            min-height: 0;
+            overflow: hidden;
+            border-top: 1px solid #21262d;
+        }
+        .viewport-label {
+            position: absolute;
+            top: 8px; left: 12px;
+            font-size: 10px; text-transform: uppercase;
+            letter-spacing: 1px; color: #6e7681;
+            pointer-events: none; z-index: 10;
+        }
+        .minimize-btn {
+            position: absolute;
+            top: 4px; right: 8px;
+            background: none; border: none;
+            color: #6e7681; font-size: 16px; line-height: 1;
+            cursor: pointer; z-index: 10; padding: 2px 5px;
+            font-family: 'Courier New', monospace;
+        }
+        .minimize-btn:hover { color: #c9d1d9; }
+        #bloch-container.minimized,
+        #photon-container.minimized {
+            flex: 0 0 26px !important;
+            overflow: hidden;
+        }
+        #bloch-container.minimized > div:not(.viewport-label),
+        #photon-container.minimized > div:not(.viewport-label) {
+            display: none;
+        }
         #sidebar {
             width: 400px;
             background: #161b22;
@@ -54,7 +97,7 @@
             background: #0d1117; border: 1px solid #21262d; border-radius: 4px;
             padding: 10px 12px; font-size: 12px; line-height: 1.9; color: #8b949e;
         }
-        /* ── Matrix display ── */
+        /* Matrix display */
         .matrix-section { display: flex; flex-direction: column; gap: 10px; }
         .matrix-block   { display: flex; flex-direction: column; gap: 4px; }
         .meq-label      { font-size: 11px; color: #8b949e; }
@@ -78,7 +121,7 @@
         }
         .num-mtx td { text-align: right; color: #c9d1d9; white-space: nowrap;
                       vertical-align: middle; line-height: 1.4; }
-        /* ── Unit toggle ── */
+        /* Unit toggle */
         .unit-toggle { display: flex; align-items: center; gap: 7px; font-size: 10px; color: #8b949e; margin-top: 7px; }
         .tog-wrap { position: relative; display: inline-block; width: 30px; height: 16px; flex-shrink: 0; }
         .tog-wrap input { opacity: 0; width: 0; height: 0; position: absolute; }
@@ -93,13 +136,75 @@
         }
         .tog-wrap input:checked ~ .tog-track { background: #1f4a8a; }
         .tog-wrap input:checked ~ .tog-thumb { transform: translateX(14px); background: #58a6ff; }
+        /* Checkboxes */
+        .check-group { display: flex; flex-direction: column; gap: 9px; }
+        .check-item {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 12px; cursor: pointer; user-select: none;
+        }
+        .check-item input[type=checkbox] {
+            accent-color: #58a6ff; width: 13px; height: 13px;
+            cursor: pointer; flex-shrink: 0;
+        }
+        .swatch {
+            display: inline-block; width: 18px; height: 2.5px;
+            border-radius: 1px; vertical-align: middle; flex-shrink: 0;
+        }
+        #pol-label { font-size: 12px; color: #c9d1d9; margin-top: 4px; }
+
+        /* ── Light mode ── */
+        body.light { background: #f6f8fa; color: #24292f; }
+        body.light #left-pane { background: #0d1117; }
+        body.light #photon-container { border-top-color: #21262d; }
+        body.light #sidebar { background: #ffffff; border-left-color: #d0d7de; }
+        body.light h1 { color: #0969da; }
+        body.light .sub { color: #57606a; }
+        body.light hr { border-top-color: #d0d7de; }
+        body.light .sec-title { color: #44505b; }
+        body.light .val { color: #0550ae; }
+        body.light input[type=range] { background: #d0d7de; }
+        body.light input[type=range]::-webkit-slider-thumb { background: #0969da; }
+        body.light .hint { color: #44505b; }
+        body.light .state-box { background: #f6f8fa; border-color: #d0d7de; }
+        body.light .meq-label { color: #57606a; }
+        body.light .brk { border-color: #8c959f; }
+        body.light .mtx td { color: #24292f; }
+        body.light .ph { color: #0550ae; }
+        body.light .neg-cell { color: #cf222e; }
+        body.light .eq-sign { color: #57606a; }
+        body.light .num-mtx td { color: #24292f; }
+        body.light .unit-toggle { color: #44505b; }
+        body.light .tog-track { background: #d0d7de; }
+        body.light .tog-thumb { background: #57606a; }
+        body.light .tog-wrap input:checked ~ .tog-track { background: #0969da; }
+        body.light .tog-wrap input:checked ~ .tog-thumb { background: #ffffff; }
+        body.light #pol-label { color: #24292f; }
     </style>
 </head>
 <body>
-<div id="canvas-container"></div>
+
+<div id="left-pane">
+    <div id="bloch-container">
+        <div class="viewport-label">Bloch Sphere</div>
+        <button class="minimize-btn" id="min-bloch" title="Minimize">−</button>
+    </div>
+    <div id="photon-container">
+        <div class="viewport-label">Photon Polarization</div>
+        <button class="minimize-btn" id="min-photon" title="Minimize">−</button>
+    </div>
+</div>
+
 <div id="sidebar">
     <div>
-        <h1>Bloch Sphere</h1>
+        <div class="unit-toggle" style="margin-top:0; margin-bottom:4px; justify-content:space-between;">
+            <span>Light mode</span>
+            <label class="tog-wrap">
+                <input type="checkbox" id="light-tog">
+                <span class="tog-track"></span>
+                <span class="tog-thumb"></span>
+            </label>
+        </div>
+        <h1>Qubit Visualizer</h1>
         <div class="sub">Drag to rotate &nbsp;·&nbsp; Scroll to zoom</div>
         <div class="unit-toggle">
             <span>deg</span>
@@ -117,7 +222,7 @@
         <div class="slider-group">
             <div class="slider-row">
                 <span><span class="sym">θ</span> &nbsp;theta</span>
-                <span class="val" id="v-theta">45.0°</span>
+                <span class="val" id="v-theta">90.0°</span>
             </div>
             <input type="range" id="sl-theta" min="0" max="1000" value="500">
             <div class="hint">|α| = cos(θ/2) &nbsp;·&nbsp; |β| = sin(θ/2)</div>
@@ -125,9 +230,9 @@
         <div class="slider-group">
             <div class="slider-row">
                 <span><span class="sym">φ</span> &nbsp;phi</span>
-                <span class="val" id="v-phi">60.1°</span>
+                <span class="val" id="v-phi">0.0°</span>
             </div>
-            <input type="range" id="sl-phi" min="0" max="1000" value="167">
+            <input type="range" id="sl-phi" min="0" max="1000" value="0">
             <div class="hint">Phase of β relative to α</div>
         </div>
     </div>
@@ -137,18 +242,18 @@
         <div class="matrix-section">
 
             <div class="matrix-block">
-                <div class="meq-label">R<sub>y</sub>(<span id="lbl-theta">45.0°</span>)</div>
+                <div class="meq-label">R<sub>y</sub>(<span id="lbl-theta">90.0°</span>)</div>
                 <div class="mat-row">
                     <div class="mat-outer">
                         <div class="brk brk-l"></div>
                         <table class="mtx">
                             <tr>
-                                <td id="ry00">cos(22.5°)</td>
-                                <td id="ry01" class="neg-cell">−sin(22.5°)</td>
+                                <td id="ry00">cos(45.0°)</td>
+                                <td id="ry01" class="neg-cell">−sin(45.0°)</td>
                             </tr>
                             <tr>
-                                <td id="ry10">sin(22.5°)</td>
-                                <td id="ry11">cos(22.5°)</td>
+                                <td id="ry10">sin(45.0°)</td>
+                                <td id="ry11">cos(45.0°)</td>
                             </tr>
                         </table>
                         <div class="brk brk-r"></div>
@@ -158,12 +263,12 @@
                         <div class="brk brk-l"></div>
                         <table class="num-mtx">
                             <tr>
-                                <td id="n-ry00">0.924</td>
-                                <td id="n-ry01">-0.383</td>
+                                <td id="n-ry00">0.707</td>
+                                <td id="n-ry01">-0.707</td>
                             </tr>
                             <tr>
-                                <td id="n-ry10">0.383</td>
-                                <td id="n-ry11">0.924</td>
+                                <td id="n-ry10">0.707</td>
+                                <td id="n-ry11">0.707</td>
                             </tr>
                         </table>
                         <div class="brk brk-r"></div>
@@ -172,7 +277,7 @@
             </div>
 
             <div class="matrix-block">
-                <div class="meq-label">P(<span id="lbl-phi">60.1°</span>)</div>
+                <div class="meq-label">P(<span id="lbl-phi">0.0°</span>)</div>
                 <div class="mat-row">
                     <div class="mat-outer">
                         <div class="brk brk-l"></div>
@@ -183,7 +288,7 @@
                             </tr>
                             <tr>
                                 <td>0</td>
-                                <td id="rz11" class="ph">e<sup>+i·30.0°</sup></td>
+                                <td id="rz11" class="ph">e<sup>+i·0.0°</sup></td>
                             </tr>
                         </table>
                         <div class="brk brk-r"></div>
@@ -193,12 +298,12 @@
                         <div class="brk brk-l"></div>
                         <table class="num-mtx">
                             <tr>
-                                <td id="n-rz00">0.866-0.500i</td>
+                                <td id="n-rz00">1</td>
                                 <td>0</td>
                             </tr>
                             <tr>
                                 <td>0</td>
-                                <td id="n-rz11">0.866+0.500i</td>
+                                <td id="n-rz11">1.000</td>
                             </tr>
                         </table>
                         <div class="brk brk-r"></div>
@@ -228,12 +333,12 @@
                         <div class="brk brk-l"></div>
                         <table class="num-mtx">
                             <tr>
-                                <td id="n-p00">0.801-0.462i</td>
-                                <td id="n-p01">-0.332+0.192i</td>
+                                <td id="n-p00">0.707</td>
+                                <td id="n-p01">-0.707</td>
                             </tr>
                             <tr>
-                                <td id="n-p10">0.332+0.192i</td>
-                                <td id="n-p11">0.801+0.462i</td>
+                                <td id="n-p10">0.707</td>
+                                <td id="n-p11">0.707</td>
                             </tr>
                         </table>
                         <div class="brk brk-r"></div>
@@ -274,12 +379,39 @@
         <div class="sec-title">Quantum State</div>
         <div class="state-box">
             |ψ⟩ = <b id="s-a" style="color:#3399ff">0.707</b> |0⟩<br>
-            &emsp;+ e<sup>i·<b id="s-phi" style="color:#ff8888">1.047</b></sup>
+            &emsp;+ e<sup>i·<b id="s-phi" style="color:#ff8888">0.0°</b></sup>
             <b id="s-b" style="color:#ff3333">0.707</b> |1⟩
             <br><br>
-            Bloch: (<b id="s-bx" style="color:#00e676">0.500</b>,
-            <b id="s-by" style="color:#00e676">0.866</b>,
+            Bloch: (<b id="s-bx" style="color:#00e676">0.000</b>,
+            <b id="s-by" style="color:#00e676">0.000</b>,
             <b id="s-bz" style="color:#00e676">0.000</b>)
+        </div>
+        <div id="pol-label" style="margin-top:8px;">Linear (45°)</div>
+    </div>
+    <hr>
+    <div>
+        <div class="sec-title">Photon Display</div>
+        <div class="check-group">
+            <label class="check-item">
+                <input type="checkbox" id="tog-arrows" checked>
+                <span>Field arrows</span>
+                <span class="swatch" style="background:#00e5ff"></span>
+            </label>
+            <label class="check-item">
+                <input type="checkbox" id="tog-ribbon" checked>
+                <span>Wave curve</span>
+                <span class="swatch" style="background:#0099bb"></span>
+            </label>
+            <label class="check-item">
+                <input type="checkbox" id="tog-comp">
+                <span>Components</span>
+                <span class="swatch" style="background:#3399ff"></span>
+                <span class="swatch" style="background:#ff3333; margin-left:-4px"></span>
+            </label>
+            <label class="check-item">
+                <input type="checkbox" id="tog-anim">
+                <span>Animate</span>
+            </label>
         </div>
     </div>
 </div>
@@ -294,159 +426,16 @@
 </script>
 <script type="module">
 import * as THREE from 'three';
-import { OrbitControls }      from 'three/addons/controls/OrbitControls.js';
+import { OrbitControls }              from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
-const container = document.getElementById('canvas-container');
-
-// ── Scene ──────────────────────────────────────────────────────────────────
-const scene = new THREE.Scene();
-
-const camera = new THREE.PerspectiveCamera(
-    50, container.clientWidth / container.clientHeight, 0.01, 100
-);
-camera.position.set(2.4, 1.5, 2.0);
-
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(container.clientWidth, container.clientHeight);
-renderer.setPixelRatio(window.devicePixelRatio);
-renderer.setClearColor(0x0d1117);
-container.appendChild(renderer.domElement);
-
-const labelRenderer = new CSS2DRenderer();
-labelRenderer.setSize(container.clientWidth, container.clientHeight);
-Object.assign(labelRenderer.domElement.style, {
-    position: 'absolute', top: '0', pointerEvents: 'none'
-});
-container.appendChild(labelRenderer.domElement);
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.06;
-controls.minDistance = 1.2;
-controls.maxDistance = 10;
-
-// ── Coordinate mapping ────────────────────────────────────────────────────
-// Bloch axes: x (east), y (equatorial north), z (up, poles)
-// Three.js: x=east, y=up, z=toward-viewer
-// Mapping: bloch(bx,by,bz) → three(bx, bz, by)
-const b2t = (bx, by, bz) => new THREE.Vector3(bx, bz, -by);
-
-// ── Sphere ─────────────────────────────────────────────────────────────────
-const sphereGeo = new THREE.SphereGeometry(1, 48, 36);
-
-// Translucent fill
-scene.add(new THREE.Mesh(sphereGeo, new THREE.MeshPhongMaterial({
-    color: 0x1e3d60, transparent: true, opacity: 0.10,
-    side: THREE.DoubleSide, depthWrite: false,
-})));
-
-// Wireframe overlay
-scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({
-    color: 0x2a4a7c, wireframe: true, transparent: true, opacity: 0.15,
-})));
-
-// ── Equatorial disk (shows the amplitude plane) ────────────────────────────
-const disk = new THREE.Mesh(
-    new THREE.CircleGeometry(1, 64),
-    new THREE.MeshBasicMaterial({
-        color: 0x1a3a8a, transparent: true, opacity: 0.07,
-        side: THREE.DoubleSide, depthWrite: false,
-    })
-);
-disk.rotation.x = -Math.PI / 2; // circle lies in xz plane (y=0) = bloch equatorial plane
-scene.add(disk);
-
-// ── Reference circles ──────────────────────────────────────────────────────
-const N = 128;
-const ring = (pts, color, opacity) => new THREE.LineLoop(
-    new THREE.BufferGeometry().setFromPoints(pts),
-    new THREE.LineBasicMaterial({ color, transparent: true, opacity })
-);
-const arc = (fn) => Array.from({ length: N + 1 }, (_, i) => fn(i / N * Math.PI * 2));
-
-// Equator: bloch z=0 → three y=0 (circle in xz plane)
-scene.add(ring(arc(a => new THREE.Vector3(Math.cos(a), 0, Math.sin(a))), 0x5a7aac, 0.75));
-// Meridian in bloch xz plane → three xy plane (z=0)
-scene.add(ring(arc(a => new THREE.Vector3(Math.cos(a), Math.sin(a), 0)), 0x354e7a, 0.40));
-// Meridian in bloch yz plane → three yz plane (x=0)
-scene.add(ring(arc(a => new THREE.Vector3(0, Math.sin(a), -Math.cos(a))), 0x354e7a, 0.40));
-
-// ── Coordinate axes ────────────────────────────────────────────────────────
-const axMat = () => new THREE.LineBasicMaterial({ color: 0x888888, transparent: true, opacity: 0.40 });
-const axLine = (a, b) => new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints([a, b]), axMat()
-);
-scene.add(axLine(new THREE.Vector3(-1.5, 0,    0  ), new THREE.Vector3(1.5, 0,   0  ))); // bloch x
-scene.add(axLine(new THREE.Vector3( 0,  -1.5,  0  ), new THREE.Vector3(0,   1.5, 0  ))); // bloch z (up)
-scene.add(axLine(new THREE.Vector3( 0,   0,   -1.5), new THREE.Vector3(0,   0,   1.5))); // bloch y
-
-// Pole dots
-[b2t(0, 0, 1), b2t(0, 0, -1)].forEach(p => {
-    const dot = new THREE.Mesh(
-        new THREE.SphereGeometry(0.032, 8, 8),
-        new THREE.MeshBasicMaterial({ color: 0xaaaaaa })
-    );
-    dot.position.copy(p);
-    scene.add(dot);
-});
-
-// ── Labels ─────────────────────────────────────────────────────────────────
-function addLabel(html, pos, color = '#a0a8b0') {
-    const div = document.createElement('div');
-    div.innerHTML = html;
-    div.style.cssText = `color:${color};font:13px 'Courier New',monospace;
-        pointer-events:none;text-shadow:0 0 8px #000,0 0 4px #000;`;
-    const obj = new CSS2DObject(div);
-    obj.position.copy(pos);
-    scene.add(obj);
-}
-
-addLabel('|0⟩', b2t(0.08, 0,  1.22));
-addLabel('|1⟩', b2t(0.08, 0, -1.22));
-addLabel('x',   new THREE.Vector3(1.58, 0.06, 0));
-addLabel('y',   new THREE.Vector3(0, 0.06, -1.58));
-
-// ── Lighting ───────────────────────────────────────────────────────────────
-scene.add(new THREE.AmbientLight(0xffffff, 1.0));
-
-// ── Vectors ────────────────────────────────────────────────────────────────
-const MIN_LEN = 0.02;
-
-const blueArrow = new THREE.ArrowHelper(
-    new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 0.707, 0x3399ff
-);
-scene.add(blueArrow);
-
-const redArrow = new THREE.ArrowHelper(
-    new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 0), 0.707, 0xff3333
-);
-scene.add(redArrow);
-
-// Bloch state point + line from origin
-const blochDot = new THREE.Mesh(
-    new THREE.SphereGeometry(0.058, 16, 16),
-    new THREE.MeshBasicMaterial({ color: 0x00e676 })
-);
-scene.add(blochDot);
-
-const blochLinePts = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0)];
-const blochLineGeo = new THREE.BufferGeometry().setFromPoints(blochLinePts);
-scene.add(new THREE.Line(blochLineGeo,
-    new THREE.LineBasicMaterial({ color: 0x00e676, transparent: true, opacity: 0.55 })
-));
-
-// ── Arrow helper ───────────────────────────────────────────────────────────
-function setArrow(arrow, dir, len) {
-    if (len < MIN_LEN) { arrow.visible = false; return; }
-    arrow.visible = true;
-    arrow.setDirection(dir.clone().normalize());
-    const hl = Math.min(0.15, Math.max(0.05, len * 0.22));
-    arrow.setLength(len, hl, hl * 0.55);
-}
-
-// ── Matrix display ─────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+// SHARED STATE
+// ═══════════════════════════════════════════════════════════════
+let theta = Math.PI / 2;
+let phi   = 0;
 let useRadians = false;
+
 function fmtDeg(rad) { return (rad * 180 / Math.PI).toFixed(1) + '°'; }
 function fmtPi(rad)  { return (rad / Math.PI).toFixed(3) + 'π'; }
 function fmt(rad)    { return useRadians ? fmtPi(rad) : fmtDeg(rad); }
@@ -458,26 +447,172 @@ function fmtComplex(re, im) {
     return `${re.toFixed(3)}${sign}${Math.abs(im).toFixed(3)}i`;
 }
 
-function updateMatrices(theta, phi) {
+// ═══════════════════════════════════════════════════════════════
+// BLOCH SPHERE SCENE
+// ═══════════════════════════════════════════════════════════════
+const blochContainer = document.getElementById('bloch-container');
+
+const blochScene = new THREE.Scene();
+
+const blochCamera = new THREE.PerspectiveCamera(
+    50, blochContainer.clientWidth / blochContainer.clientHeight, 0.01, 100
+);
+blochCamera.position.set(2.4, 1.5, 2.0);
+
+const blochRenderer = new THREE.WebGLRenderer({ antialias: true });
+blochRenderer.setSize(blochContainer.clientWidth, blochContainer.clientHeight);
+blochRenderer.setPixelRatio(window.devicePixelRatio);
+blochRenderer.setClearColor(0x0d1117);
+blochContainer.appendChild(blochRenderer.domElement);
+
+const blochLabelRenderer = new CSS2DRenderer();
+blochLabelRenderer.setSize(blochContainer.clientWidth, blochContainer.clientHeight);
+Object.assign(blochLabelRenderer.domElement.style, {
+    position: 'absolute', top: '0', pointerEvents: 'none'
+});
+blochContainer.appendChild(blochLabelRenderer.domElement);
+
+const blochControls = new OrbitControls(blochCamera, blochRenderer.domElement);
+blochControls.enableDamping = true;
+blochControls.dampingFactor = 0.06;
+blochControls.minDistance = 1.2;
+blochControls.maxDistance = 10;
+
+// Coordinate mapping: bloch(bx,by,bz) → three(bx, bz, -by)
+const b2t = (bx, by, bz) => new THREE.Vector3(bx, bz, -by);
+
+// Sphere
+blochScene.add(new THREE.Mesh(
+    new THREE.SphereGeometry(1, 48, 36),
+    new THREE.MeshPhongMaterial({
+        color: 0x1e3d60, transparent: true, opacity: 0.10,
+        side: THREE.DoubleSide, depthWrite: false,
+    })
+));
+blochScene.add(new THREE.Mesh(
+    new THREE.SphereGeometry(1, 20, 14),
+    new THREE.MeshBasicMaterial({ color: 0x2a4a7c, wireframe: true, transparent: true, opacity: 0.15 })
+));
+
+// Equatorial disk
+const blochDisk = new THREE.Mesh(
+    new THREE.CircleGeometry(1, 64),
+    new THREE.MeshBasicMaterial({
+        color: 0x1a3a8a, transparent: true, opacity: 0.07,
+        side: THREE.DoubleSide, depthWrite: false,
+    })
+);
+blochDisk.rotation.x = -Math.PI / 2;
+blochScene.add(blochDisk);
+
+// Reference circles
+const N = 128;
+const ring = (pts, color, opacity) => new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity })
+);
+const arc = fn => Array.from({ length: N + 1 }, (_, i) => fn(i / N * Math.PI * 2));
+blochScene.add(ring(arc(a => new THREE.Vector3(Math.cos(a), 0, Math.sin(a))), 0x5a7aac, 0.75));
+blochScene.add(ring(arc(a => new THREE.Vector3(Math.cos(a), Math.sin(a), 0)), 0x354e7a, 0.40));
+blochScene.add(ring(arc(a => new THREE.Vector3(0, Math.sin(a), -Math.cos(a))), 0x354e7a, 0.40));
+
+// Axes
+const axMat = () => new THREE.LineBasicMaterial({ color: 0x888888, transparent: true, opacity: 0.40 });
+const axLine = (a, b) => new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([a, b]), axMat()
+);
+blochScene.add(axLine(new THREE.Vector3(-1.5, 0, 0),   new THREE.Vector3(1.5, 0, 0)));
+blochScene.add(axLine(new THREE.Vector3(0, -1.5, 0),   new THREE.Vector3(0, 1.5, 0)));
+blochScene.add(axLine(new THREE.Vector3(0, 0, -1.5),   new THREE.Vector3(0, 0, 1.5)));
+
+// Pole dots
+[b2t(0, 0, 1), b2t(0, 0, -1)].forEach(p => {
+    const dot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.032, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xaaaaaa })
+    );
+    dot.position.copy(p);
+    blochScene.add(dot);
+});
+
+// Bloch labels
+function addBlochLabel(html, pos, color = '#a0a8b0') {
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    div.style.cssText = `color:${color};font:13px 'Courier New',monospace;
+        pointer-events:none;text-shadow:0 0 8px #000,0 0 4px #000;`;
+    const obj = new CSS2DObject(div);
+    obj.position.copy(pos);
+    blochScene.add(obj);
+}
+addBlochLabel('|0⟩', b2t(0.08, 0,  1.22));
+addBlochLabel('|1⟩', b2t(0.08, 0, -1.22));
+addBlochLabel('x',   new THREE.Vector3(1.58, 0.06, 0));
+addBlochLabel('y',   new THREE.Vector3(0, 0.06, -1.58));
+
+blochScene.add(new THREE.AmbientLight(0xffffff, 1.0));
+
+// Vectors
+const MIN_LEN = 0.02;
+const blueArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0,0,0), 0.707, 0x3399ff);
+blochScene.add(blueArrow);
+const redArrow  = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0,0,0), 0.707, 0xff3333);
+blochScene.add(redArrow);
+
+const blochDot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.058, 16, 16),
+    new THREE.MeshBasicMaterial({ color: 0x00e676 })
+);
+blochScene.add(blochDot);
+
+const blochLinePts = [new THREE.Vector3(0,0,0), new THREE.Vector3(0,1,0)];
+const blochLineGeo = new THREE.BufferGeometry().setFromPoints(blochLinePts);
+blochScene.add(new THREE.Line(blochLineGeo,
+    new THREE.LineBasicMaterial({ color: 0x00e676, transparent: true, opacity: 0.55 })
+));
+
+function setArrow(arrow, dir, len) {
+    if (len < MIN_LEN) { arrow.visible = false; return; }
+    arrow.visible = true;
+    arrow.setDirection(dir.clone().normalize());
+    const hl = Math.min(0.15, Math.max(0.05, len * 0.22));
+    arrow.setLength(len, hl, hl * 0.55);
+}
+
+function updateBloch() {
+    const cT = Math.cos(theta / 2), sT = Math.sin(theta / 2);
+    const cP = Math.cos(phi),        sP = Math.sin(phi);
+
+    setArrow(blueArrow, new THREE.Vector3(1, 0, 0), cT);
+    setArrow(redArrow,  new THREE.Vector3(cP, 0, -sP), sT);
+
+    const bp = b2t(
+        Math.sin(theta) * cP,
+        Math.sin(theta) * sP,
+        Math.cos(theta)
+    );
+    blochDot.position.copy(bp);
+
+    const arr = blochLineGeo.attributes.position.array;
+    arr[3] = bp.x; arr[4] = bp.y; arr[5] = bp.z;
+    blochLineGeo.attributes.position.needsUpdate = true;
+}
+
+function updateMatrices() {
     const th2 = fmt(theta / 2);
     const ph  = fmt(phi);
 
     document.getElementById('lbl-theta').textContent = fmt(theta);
     document.getElementById('lbl-phi').textContent   = fmt(phi);
 
-    // Ry(θ) — real-valued entries
     document.getElementById('ry00').textContent = `cos(${th2})`;
     document.getElementById('ry01').textContent = `−sin(${th2})`;
     document.getElementById('ry10').textContent = `sin(${th2})`;
     document.getElementById('ry11').textContent = `cos(${th2})`;
 
-    // P(φ) — phase gate: [[1, 0], [0, e^{iφ}]]
     document.getElementById('rz00').textContent = '1';
     document.getElementById('rz11').innerHTML = `e<sup>+i·${ph}</sup>`;
 
-    // Product P·Ry
-    // [0,0] = cos(θ/2)          [0,1] = −sin(θ/2)
-    // [1,0] = e^{iφ}·sin(θ/2)  [1,1] =  e^{iφ}·cos(θ/2)
     document.getElementById('p00').textContent = `cos(${th2})`;
     document.getElementById('p01').textContent = `−sin(${th2})`;
     document.getElementById('p10').innerHTML =
@@ -485,92 +620,365 @@ function updateMatrices(theta, phi) {
     document.getElementById('p11').innerHTML =
         `<div>cos(${th2})</div><div class="ph">·e<sup>+i·${ph}</sup></div>`;
 
-    // Numerical matrices
     const cT2 = Math.cos(theta / 2), sT2 = Math.sin(theta / 2);
     const cP  = Math.cos(phi),        sP  = Math.sin(phi);
 
-    // Ry — real entries
     document.getElementById('n-ry00').textContent =  cT2.toFixed(3);
     document.getElementById('n-ry01').textContent = (-sT2).toFixed(3);
     document.getElementById('n-ry10').textContent =  sT2.toFixed(3);
     document.getElementById('n-ry11').textContent =  cT2.toFixed(3);
 
-    // P(φ) — phase gate entries
     document.getElementById('n-rz00').textContent = '1';
     document.getElementById('n-rz11').textContent = fmtComplex(cP, sP);
 
-    // Product P·Ry
     document.getElementById('n-p00').textContent =  cT2.toFixed(3);
     document.getElementById('n-p01').textContent = (-sT2).toFixed(3);
     document.getElementById('n-p10').textContent = fmtComplex(sT2 * cP, sT2 * sP);
     document.getElementById('n-p11').textContent = fmtComplex(cT2 * cP, cT2 * sP);
 }
 
-// ── Update ─────────────────────────────────────────────────────────────────
-function update() {
-    const theta = (parseInt(document.getElementById('sl-theta').value) / 1000) * Math.PI;
-    const phi   = (parseInt(document.getElementById('sl-phi').value)   / 1000) * (2 * Math.PI);
+// ═══════════════════════════════════════════════════════════════
+// PHOTON SCENE
+// ═══════════════════════════════════════════════════════════════
+const WAVE_LEN  = 6;
+const LAMBDA    = 3;
+const K         = 2 * Math.PI / LAMBDA;
+const AMP       = 0.75;
+const N_ARR     = 18;
+const N_CURVE   = 300;
+const COL_ARROW = 0x00e5ff;
+const COL_CURVE = 0x0099bb;
+const COL_H     = 0x3399ff;
+const COL_V     = 0xff3333;
 
-    const cT = Math.cos(theta / 2), sT = Math.sin(theta / 2);
-    const cP = Math.cos(phi),        sP = Math.sin(phi);
+let simTime        = 0;
+let animating      = false;
+let showArrows     = true;
+let showRibbon     = true;
+let showComponents = false;
 
-    // Blue: α = cos(θ/2), fixed along bloch +x (= three +x)
-    setArrow(blueArrow, new THREE.Vector3(1, 0, 0), cT);
+const Ex = z => -Math.cos(theta / 2) * Math.cos(K * z - simTime) * AMP;
+const Ey = z =>  Math.sin(theta / 2) * Math.cos(K * z - simTime + phi) * AMP;
 
-    // Red: β = sin(θ/2)·e^{iφ}, direction (cP, sP, 0) in bloch → (cP, 0, -sP) in three
-    setArrow(redArrow, new THREE.Vector3(cP, 0, -sP), sT);
+const photonContainer = document.getElementById('photon-container');
 
-    // Bloch point: standard spherical coords (θ polar angle, φ azimuthal)
-    const bp = b2t(
-        Math.sin(theta) * cP,   // bloch x
-        Math.sin(theta) * sP,   // bloch y
-        Math.cos(theta)         // bloch z
+const photonScene = new THREE.Scene();
+
+const photonCamera = new THREE.PerspectiveCamera(
+    50, photonContainer.clientWidth / photonContainer.clientHeight, 0.01, 100
+);
+photonCamera.position.set(-3, 2, -3);
+
+const photonRenderer = new THREE.WebGLRenderer({ antialias: true });
+photonRenderer.setSize(photonContainer.clientWidth, photonContainer.clientHeight);
+photonRenderer.setPixelRatio(window.devicePixelRatio);
+photonRenderer.setClearColor(0x0d1117);
+photonContainer.appendChild(photonRenderer.domElement);
+
+const photonLabelRenderer = new CSS2DRenderer();
+photonLabelRenderer.setSize(photonContainer.clientWidth, photonContainer.clientHeight);
+Object.assign(photonLabelRenderer.domElement.style, {
+    position: 'absolute', top: '0', pointerEvents: 'none'
+});
+photonContainer.appendChild(photonLabelRenderer.domElement);
+
+const photonControls = new OrbitControls(photonCamera, photonRenderer.domElement);
+photonControls.target.set(0, 0, 3);
+photonControls.enableDamping  = true;
+photonControls.dampingFactor  = 0.06;
+photonControls.minDistance    = 1;
+photonControls.maxDistance    = 18;
+
+photonScene.add(new THREE.AmbientLight(0xffffff, 1.0));
+
+function mkLabel(html, pos, color = '#a0a8b0') {
+    const div = document.createElement('div');
+    div.innerHTML = html;
+    div.style.cssText =
+        `color:${color};font:13px 'Courier New',monospace;pointer-events:none;` +
+        `text-shadow:0 0 6px #000,0 0 3px #000;`;
+    const obj = new CSS2DObject(div);
+    obj.position.copy(pos);
+    photonScene.add(obj);
+}
+
+// Propagation axis
+photonScene.add(new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, -0.4),
+        new THREE.Vector3(0, 0, WAVE_LEN + 0.5)
+    ]),
+    new THREE.LineBasicMaterial({ color: 0x888888, transparent: true, opacity: 0.5 })
+));
+photonScene.add(new THREE.ArrowHelper(
+    new THREE.Vector3(0, 0, 1),
+    new THREE.Vector3(0, 0, WAVE_LEN + 0.25),
+    0.45, 0x888888, 0.3, 0.1
+));
+mkLabel('z', new THREE.Vector3(0.18, 0.08, WAVE_LEN + 0.85), '#999aaa');
+
+// Cross-section disc
+const R = AMP + 0.22;
+photonScene.add(new THREE.Mesh(
+    new THREE.CircleGeometry(R, 56),
+    new THREE.MeshBasicMaterial({
+        color: 0x1a2540, transparent: true, opacity: 0.20,
+        side: THREE.DoubleSide, depthWrite: false
+    })
+));
+photonScene.add(new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints(
+        Array.from({ length: 57 }, (_, i) => {
+            const a = i / 56 * Math.PI * 2;
+            return new THREE.Vector3(Math.cos(a) * R, Math.sin(a) * R, 0);
+        })
+    ),
+    new THREE.LineBasicMaterial({ color: 0x334466, transparent: true, opacity: 0.6 })
+));
+
+// Axis lines on disc
+photonScene.add(new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-R, 0, 0), new THREE.Vector3(R, 0, 0)
+    ]),
+    new THREE.LineBasicMaterial({ color: COL_H, transparent: true, opacity: 0.25 })
+));
+photonScene.add(new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, -R, 0), new THREE.Vector3(0, R, 0)
+    ]),
+    new THREE.LineBasicMaterial({ color: COL_V, transparent: true, opacity: 0.25 })
+));
+mkLabel('|0⟩', new THREE.Vector3(-(R + 0.1),  0.05, 0), '#5599ff');
+mkLabel('|1⟩', new THREE.Vector3(0.07, R + 0.1, 0), '#ff6666');
+
+// Polarization ellipse
+const ellipseGeo = new THREE.BufferGeometry();
+const EP = new Float32Array(101 * 3);
+ellipseGeo.setAttribute('position', new THREE.BufferAttribute(EP, 3));
+photonScene.add(new THREE.LineLoop(
+    ellipseGeo,
+    new THREE.LineBasicMaterial({ color: 0xdddddd, transparent: true, opacity: 0.75 })
+));
+
+// Wave curve
+const ribbonGeo = new THREE.BufferGeometry();
+const RP = new Float32Array(N_CURVE * 3);
+ribbonGeo.setAttribute('position', new THREE.BufferAttribute(RP, 3));
+const ribbonLine = new THREE.Line(
+    ribbonGeo,
+    new THREE.LineBasicMaterial({ color: COL_CURVE, transparent: true, opacity: 0.80 })
+);
+photonScene.add(ribbonLine);
+
+// Component waves
+const hGeo = new THREE.BufferGeometry();
+const HP   = new Float32Array(N_CURVE * 3);
+hGeo.setAttribute('position', new THREE.BufferAttribute(HP, 3));
+const hLine = new THREE.Line(hGeo, new THREE.LineBasicMaterial({ color: COL_H, transparent: true, opacity: 0.65 }));
+photonScene.add(hLine);
+
+const vGeo = new THREE.BufferGeometry();
+const VP   = new Float32Array(N_CURVE * 3);
+vGeo.setAttribute('position', new THREE.BufferAttribute(VP, 3));
+const vLine = new THREE.Line(vGeo, new THREE.LineBasicMaterial({ color: COL_V, transparent: true, opacity: 0.65 }));
+photonScene.add(vLine);
+
+// Discrete arrows
+const photonArrows = [];
+for (let i = 0; i < N_ARR; i++) {
+    const z = (i / (N_ARR - 1)) * WAVE_LEN;
+    const arr = new THREE.ArrowHelper(
+        new THREE.Vector3(1, 0, 0),
+        new THREE.Vector3(0, 0, z),
+        AMP * 0.5, COL_ARROW, 0.12, 0.07
     );
-    blochDot.position.copy(bp);
+    photonScene.add(arr);
+    photonArrows.push({ arr, z });
+}
 
-    // Update line end-point
-    const arr = blochLineGeo.attributes.position.array;
-    arr[3] = bp.x; arr[4] = bp.y; arr[5] = bp.z;
-    blochLineGeo.attributes.position.needsUpdate = true;
+function updatePhoton() {
+    // Polarization ellipse
+    for (let i = 0; i <= 100; i++) {
+        const t = i / 100 * Math.PI * 2;
+        EP[i * 3 + 0] = -Math.cos(theta / 2) * Math.cos(t) * AMP;
+        EP[i * 3 + 1] =  Math.sin(theta / 2) * Math.cos(phi - t) * AMP;
+        EP[i * 3 + 2] = 0;
+    }
+    ellipseGeo.attributes.position.needsUpdate = true;
 
-    // Sidebar
+    // Wave curve
+    for (let i = 0; i < N_CURVE; i++) {
+        const z = i / (N_CURVE - 1) * WAVE_LEN;
+        RP[i * 3 + 0] = Ex(z);
+        RP[i * 3 + 1] = Ey(z);
+        RP[i * 3 + 2] = z;
+    }
+    ribbonGeo.attributes.position.needsUpdate = true;
+    ribbonLine.visible = showRibbon;
+
+    // Components
+    for (let i = 0; i < N_CURVE; i++) {
+        const z = i / (N_CURVE - 1) * WAVE_LEN;
+        HP[i * 3 + 0] = Ex(z); HP[i * 3 + 1] = 0;     HP[i * 3 + 2] = z;
+        VP[i * 3 + 0] = 0;     VP[i * 3 + 1] = Ey(z); VP[i * 3 + 2] = z;
+    }
+    hGeo.attributes.position.needsUpdate = true;
+    vGeo.attributes.position.needsUpdate = true;
+    hLine.visible = showComponents;
+    vLine.visible = showComponents;
+
+    // Arrows
+    photonArrows.forEach(({ arr, z }) => {
+        const ex = Ex(z), ey = Ey(z);
+        const len = Math.hypot(ex, ey);
+        if (len < 0.005) { arr.visible = false; return; }
+        arr.visible = showArrows;
+        arr.setDirection(new THREE.Vector3(ex / len, ey / len, 0));
+        const hl = Math.min(0.15, len * 0.28);
+        arr.setLength(len, hl, hl * 0.6);
+    });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SHARED SIDEBAR UPDATE
+// ═══════════════════════════════════════════════════════════════
+function updateSidebar() {
+    const cT = Math.cos(theta / 2), sT = Math.sin(theta / 2);
+    const bp = b2t(
+        Math.sin(theta) * Math.cos(phi),
+        Math.sin(theta) * Math.sin(phi),
+        Math.cos(theta)
+    );
+
     document.getElementById('v-theta').textContent = fmt(theta);
     document.getElementById('v-phi').textContent   = fmt(phi);
     document.getElementById('s-a').textContent   = cT.toFixed(3);
     document.getElementById('s-b').textContent   = sT.toFixed(3);
     document.getElementById('s-phi').textContent = fmt(phi);
-    // Display bloch coords: b2t maps (bx,by,bz)→(bx,bz,-by), so bp.x=bx, bp.z=-by, bp.y=bz
     document.getElementById('s-bx').textContent = bp.x.toFixed(3);
     document.getElementById('s-by').textContent = (-bp.z).toFixed(3);
     document.getElementById('s-bz').textContent = bp.y.toFixed(3);
 
-    updateMatrices(theta, phi);
+    // Polarization type
+    const phiN   = ((phi % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    const phiDeg = phiN * 180 / Math.PI;
+    const linPhi = phiN < 0.05 || phiN > 2 * Math.PI - 0.05 || Math.abs(phiN - Math.PI) < 0.05;
+    const circPhi = Math.abs(phiDeg - 90) < 5 || Math.abs(phiDeg - 270) < 5;
+    const equalAmp = Math.abs(cT - sT) < 0.04;
+    let pol = 'Elliptical';
+    if      (cT < 0.04)           pol = 'Linear (vertical)';
+    else if (sT < 0.04)           pol = 'Linear (horizontal)';
+    else if (linPhi)               pol = `Linear (${(Math.atan2(sT, cT) * 180 / Math.PI).toFixed(0)}°)`;
+    else if (circPhi && equalAmp) pol = phiDeg < 180 ? 'Right circular' : 'Left circular';
+    document.getElementById('pol-label').textContent = pol;
+
+    updateMatrices();
 }
 
+// ═══════════════════════════════════════════════════════════════
+// MASTER UPDATE
+// ═══════════════════════════════════════════════════════════════
+function update() {
+    theta = parseInt(document.getElementById('sl-theta').value) / 1000 * Math.PI;
+    phi   = parseInt(document.getElementById('sl-phi').value)   / 1000 * 2 * Math.PI;
+    updateBloch();
+    updatePhoton();
+    updateSidebar();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EVENT LISTENERS
+// ═══════════════════════════════════════════════════════════════
 document.getElementById('sl-theta').addEventListener('input', update);
 document.getElementById('sl-phi').addEventListener('input', update);
 document.getElementById('unit-tog').addEventListener('change', e => {
-    useRadians = e.target.checked;
-    update();
+    useRadians = e.target.checked; update();
 });
+document.getElementById('tog-arrows').addEventListener('change', e => { showArrows     = e.target.checked; updatePhoton(); });
+document.getElementById('tog-ribbon').addEventListener('change', e => { showRibbon     = e.target.checked; updatePhoton(); });
+document.getElementById('tog-comp'  ).addEventListener('change', e => { showComponents = e.target.checked; updatePhoton(); });
+document.getElementById('tog-anim'  ).addEventListener('change', e => { animating      = e.target.checked; });
+document.getElementById('light-tog' ).addEventListener('change', e => {
+    document.body.classList.toggle('light', e.target.checked);
+});
+
+['bloch', 'photon'].forEach(id => {
+    const container = document.getElementById(`${id}-container`);
+    const btn       = document.getElementById(`min-${id}`);
+    btn.addEventListener('click', () => {
+        const minimized = container.classList.toggle('minimized');
+        btn.textContent = minimized ? '+' : '−';
+        btn.title       = minimized ? 'Restore' : 'Minimize';
+    });
+});
+
 update();
 
-// ── Animate ────────────────────────────────────────────────────────────────
-(function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    renderer.render(scene, camera);
-    labelRenderer.render(scene, camera);
+// ═══════════════════════════════════════════════════════════════
+// RENDER LOOP
+// ═══════════════════════════════════════════════════════════════
+let lastTs = performance.now();
+(function loop() {
+    requestAnimationFrame(loop);
+
+    const now = performance.now();
+    const dt  = Math.min((now - lastTs) / 1000, 0.05);
+    lastTs = now;
+
+    if (animating) {
+        simTime += dt * 1.8;
+        updatePhoton();
+    }
+
+    blochControls.update();
+    blochRenderer.render(blochScene, blochCamera);
+    blochLabelRenderer.render(blochScene, blochCamera);
+
+    photonControls.update();
+    photonRenderer.render(photonScene, photonCamera);
+    photonLabelRenderer.render(photonScene, photonCamera);
 })();
 
-// ── Resize ─────────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════
+// RESIZE
+// ═══════════════════════════════════════════════════════════════
 window.addEventListener('resize', () => {
-    const w = container.clientWidth, h = container.clientHeight;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
-    labelRenderer.setSize(w, h);
+    {
+        const w = blochContainer.clientWidth, h = blochContainer.clientHeight;
+        blochCamera.aspect = w / h;
+        blochCamera.updateProjectionMatrix();
+        blochRenderer.setSize(w, h);
+        blochLabelRenderer.setSize(w, h);
+    }
+    {
+        const w = photonContainer.clientWidth, h = photonContainer.clientHeight;
+        photonCamera.aspect = w / h;
+        photonCamera.updateProjectionMatrix();
+        photonRenderer.setSize(w, h);
+        photonLabelRenderer.setSize(w, h);
+    }
 });
+
+new ResizeObserver(() => {
+    const w = blochContainer.clientWidth, h = blochContainer.clientHeight;
+    if (w > 0 && h > 0) {
+        blochCamera.aspect = w / h;
+        blochCamera.updateProjectionMatrix();
+        blochRenderer.setSize(w, h);
+        blochLabelRenderer.setSize(w, h);
+    }
+}).observe(blochContainer);
+
+new ResizeObserver(() => {
+    const w = photonContainer.clientWidth, h = photonContainer.clientHeight;
+    if (w > 0 && h > 0) {
+        photonCamera.aspect = w / h;
+        photonCamera.updateProjectionMatrix();
+        photonRenderer.setSize(w, h);
+        photonLabelRenderer.setSize(w, h);
+    }
+}).observe(photonContainer);
 </script>
 </body>
 </html>
